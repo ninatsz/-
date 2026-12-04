@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>印記與回聲 v5 — 長篇紀實互動敘事</title>
+<style>
+  :root {
+    --bg: #121110;
+    --card: #1c1a18;
+    --card-border: #332e29;
+    --text: #eae3d9;
+    --muted: #a3988c;
+    --accent: #d97742;
+    --accent-soft: rgba(217, 119, 66, 0.15);
+    --danger: #c94a4a;
+    --success: #5a9e78;
+    --warn: #d4a347;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    line-height: 1.78;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+  }
+  .container { width: 100%; max-width: 740px; margin: auto; }
+  header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 12px 0 18px; border-bottom: 1px solid var(--card-border);
+    margin-bottom: 16px; flex-wrap: wrap; gap: 10px;
+  }
+  .title-group h1 { font-size: 1.35rem; letter-spacing: 0.08em; }
+  .title-group span { font-size: 0.8rem; color: var(--muted); }
+  .nav-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-small {
+    background: var(--card); color: var(--text); border: 1px solid var(--card-border);
+    padding: 6px 12px; border-radius: 6px; font-size: 0.82rem; cursor: pointer; transition: 0.2s;
+  }
+  .btn-small:hover { border-color: var(--accent); color: var(--accent); }
+
+  .debug-bar {
+    background: #181716; border: 1px dashed #3d3832; border-radius: 8px;
+    padding: 8px 12px; margin-bottom: 14px; font-size: 0.78rem; color: var(--muted);
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  }
+  .debug-bar select {
+    background: #25221f; color: var(--text); border: 1px solid #443e38;
+    border-radius: 4px; padding: 3px 8px; font-size: 0.76rem;
+  }
+
+  .status-bar {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 10px; background: var(--card); border: 1px solid var(--card-border);
+    border-radius: 10px; padding: 12px 14px; margin-bottom: 18px; font-size: 0.84rem;
+  }
+  .stat-item label { display: block; font-size: 0.72rem; color: var(--muted); margin-bottom: 2px; }
+  .stat-val { font-weight: 600; }
+  .tag-ok { color: var(--success); }
+  .tag-warn { color: var(--warn); }
+  .tag-bad { color: var(--danger); }
+
+  .story-card {
+    background: var(--card); border: 1px solid var(--card-border); border-radius: 14px;
+    padding: 26px 24px; box-shadow: 0 12px 30px rgba(0,0,0,0.45); animation: fadeIn 0.3s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .chapter-badge {
+    display: inline-block; background: var(--accent-soft); color: var(--accent);
+    font-size: 0.78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; margin-bottom: 12px;
+  }
+  .story-card h2 { font-size: 1.24rem; margin-bottom: 14px; line-height: 1.45; }
+  .story-text p { margin-bottom: 14px; color: #dfd7cc; font-size: 0.97rem; }
+  .quote-box {
+    border-left: 3px solid var(--accent); background: rgba(255,255,255,0.03);
+    padding: 12px 16px; margin: 16px 0; font-size: 0.9rem; color: #cfc6b9; border-radius: 0 8px 8px 0;
+  }
+
+  .prob-box {
+    background: #141312; border: 1px solid var(--card-border); border-radius: 10px;
+    padding: 14px 16px; margin: 16px 0;
+  }
+  .prob-title {
+    font-size: 0.84rem; color: var(--muted); margin-bottom: 8px;
+    display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px;
+  }
+  .prob-bar-wrap {
+    height: 14px; background: #2a2623; border-radius: 7px; overflow: hidden; display: flex; margin-bottom: 10px;
+  }
+  .prob-seg-death { background: var(--danger); }
+  .prob-seg-severe { background: var(--warn); }
+  .prob-seg-survive { background: var(--success); }
+  .prob-legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.78rem; color: var(--muted); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; }
+
+  .choices { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+  .choice-btn {
+    text-align: left; background: #24211e; border: 1px solid #3a342e; color: var(--text);
+    padding: 14px 16px; border-radius: 10px; cursor: pointer; transition: all 0.2s;
+    font-size: 0.95rem; line-height: 1.5;
+  }
+  .choice-btn:hover { border-color: var(--accent); background: #2b2622; transform: translateX(3px); }
+  .choice-sub { display: block; font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+  .primary-btn {
+    background: var(--accent); color: #fff; border: none; padding: 13px 22px;
+    border-radius: 10px; font-size: 0.98rem; font-weight: 600; cursor: pointer; width: 100%; margin-top: 14px;
+  }
+  .primary-btn:hover { filter: brightness(1.08); }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.78); display: none;
+    justify-content: center; align-items: center; padding: 16px; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--card); border: 1px solid var(--card-border); border-radius: 14px;
+    max-width: 620px; width: 100%; max-height: 82vh; overflow-y: auto; padding: 22px;
+  }
+  .modal h3 { margin-bottom: 12px; color: var(--accent); }
+  .ending-item {
+    border: 1px solid var(--card-border); border-radius: 8px; padding: 12px; margin-bottom: 10px; background: #161413;
+  }
+  .ending-item.locked { opacity: 0.5; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="title-group">
+      <h1>印記與回聲 v5</h1>
+      <span>第一人稱長篇紀實互動敘事｜致敬《沙漠之花》</span>
+    </div>
+    <div class="nav-btns">
+      <button class="btn-small" onclick="openModal('eduModal')">WHO 紀實背景</button>
+      <button class="btn-small" onclick="openModal('galleryModal')">結局圖鑑 (<span id="unlockCount">0</span>/8)</button>
+      <button class="btn-small" onclick="resetGame()">重新開始</button>
+    </div>
+  </header>
+
+  <div class="debug-bar">
+    <span>測試捷徑：</span>
+    <label>術後：</label>
+    <select id="forceSurgery">
+      <option value="random">依機率隨機</option>
+      <option value="death">急性致死</option>
+      <option value="severe">嚴重慢性創傷</option>
+      <option value="survive">度過急性期</option>
+    </select>
+    <label>逃亡：</label>
+    <select id="forceEscape">
+      <option value="random">依機率隨機</option>
+      <option value="success">逃亡成功</option>
+      <option value="fail">逃亡失敗</option>
+    </select>
+  </div>
+
+  <div class="status-bar" id="statusBar" style="display:none;">
+    <div class="stat-item">
+      <label>目前階段</label>
+      <div class="stat-val" id="statAge">—</div>
+    </div>
+    <div class="stat-item">
+      <label>就學與妹妹狀態</label>
+      <div class="stat-val" id="statLife">—</div>
+    </div>
+    <div class="stat-item">
+      <label>割禮類型 (WHO)</label>
+      <div class="stat-val" id="statType">—</div>
+    </div>
+    <div class="stat-item">
+      <label>身心與修復狀態</label>
+      <div class="stat-val" id="statHealth">—</div>
+    </div>
+  </div>
+
+  <main class="story-card" id="app"></main>
+</div>
+
+<div class="modal-backdrop" id="eduModal" onclick="if(event.target===this)closeModal('eduModal')">
+  <div class="modal">
+    <h3>關於女性割禮 (FGM/C) 與《沙漠之花》</h3>
+    <p style="font-size:0.9rem;color:#d6cec3;margin-bottom:10px;">
+      世界衛生組織（WHO）指出，女性割禮多發生於 <b>5 至 9 歲</b>幼女時期，分為第 I 型（陰蒂切除術）、第 II 型（切除術）與第 III 型（鎖陰術 Infibulation）。
+    </p>
+    <p style="font-size:0.86rem;color:var(--muted);">
+      在自傳電影《沙漠之花》中，主角華莉絲·迪里（Waris Dirie）五歲經歷鎖陰割禮、十三歲穿越沙漠逃婚，在倫敦快餐店清潔工時期鼓起勇氣接受星探攝影面試，並在獲得醫療修復後站上聯合國講台，成為全球反割禮運動的重要象徵。
+    </p>
+    <button class="primary-btn" onclick="closeModal('eduModal')">關閉視窗</button>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="galleryModal" onclick="if(event.target===this)closeModal('galleryModal')">
+  <div class="modal">
+    <h3>生命軌跡與結局圖鑑（共 8 種）</h3>
+    <div id="galleryList"></div>
+    <button class="primary-btn" onclick="closeModal('galleryModal')">返回故事</button>
+  </div>
+</div>
+
+<script>
+const ENDINGS = {
+  E1: { title: "結局一：未竟的童年", desc: "儀式後的出血與感染未能及時獲得醫療救治，年幼的生命停留在還來不及長大的季節。" },
+  E2: { title: "結局二：微光中的修復", desc: "你獲得了安全醫療與支持，接受修復手術並逐步重建身心健康，在平靜的日常裡重新擁有對身體的自主權。" },
+  E3: { title: "結局三：打破沉默的聲音", desc: "知識與經歷化為你的力量，你走進社區與校園發聲，讓更多人看見傳統之外的選擇。" },
+  E4: { title: "結局四：沉默的橋樑", desc: "你在熟悉的社群規範中求生，把痛楚藏在日常裡；當下一代女孩靠近時，你暗自決定不再讓同樣的傷口落在她們身上。" },
+  E5: { title: "結局五：漫長的傷痕", desc: "雖然逃離了包辦婚姻，但因對手術的恐懼與封閉，你仍在異鄉的孤獨裡獨自承擔慢性疼痛與陰影。" },
+  E6: { title: "結局六：暗夜裡的渡口", desc: "未經修復的身體在婚姻與生育階段承受劇烈考驗，你深刻感受到傳統加諸在女性身體上的沉重代價。" },
+  E7: { title: "結局七：沙漠中盛開的花", desc: "致敬《沙漠之花》——十三歲逃出荒野，在大城市勇敢跨出面試那一步，並接受醫療修復手術，最終站上世界舞台為無數沉默女孩發聲。" },
+  E8: { title: "結局八：牽起妹妹的手", desc: "你在異鄉穩定下來並接受修復手術後，沒有忘記家鄉的妹妹。你努力存錢並透過組織協助，把妹妹接出來求學，徹底改變了她的命運。" }
+};
+
+const ENVIRONMENTS = [
+  { name: "沙漠遊牧部落", age: "5 歲", desc: "黃沙與帳篷是你的世界，族人視儀式為成年與婚嫁的前提。", riskMod: 1.25, escapeBase: 0.45 },
+  { name: "偏遠農村聚落", age: "6 歲", desc: "紅土路盡頭的村莊，家族在季節交替時舉行傳統儀式。", riskMod: 1.15, escapeBase: 0.50 },
+  { name: "城鄉交界市鎮", age: "7 歲", desc: "長輩堅持延續舊規，即使家裡對細節有所爭執，儀式仍被安排進行。", riskMod: 0.95, escapeBase: 0.58 },
+  { name: "私人地下診所", age: "8 歲", desc: "父母為求『衛生安全』找人私下執行，雖有消毒器械，仍切除了健康組織。", riskMod: 0.65, escapeBase: 0.62 }
+];
+
+const FGM_TYPES = [
+  { id: "Type I", name: "第 I 型（陰蒂切除術）", weight: 0.35, deathBase: 0.04, severeBase: 0.24, detail: "部分或全部切除陰蒂組織，術後數週行走與坐臥都伴隨疼痛。" },
+  { id: "Type II", name: "第 II 型（部分/全部切除術）", weight: 0.40, deathBase: 0.08, severeBase: 0.36, detail: "切除陰蒂與小陰唇，傷口癒合緩慢，排尿時的灼痛令人難熬。" },
+  { id: "Type III", name: "第 III 型（鎖陰術 Infibulation）", weight: 0.25, deathBase: 0.15, severeBase: 0.52, detail: "切除內外陰唇並縫合傷口，雙腿需綑綁數週，僅留微小孔洞排尿與排經。" }
+];
+
+let state = {};
+let unlocked = JSON.parse(localStorage.getItem("fgm_unlocked_v5") || "[]");
+
+function updateUnlockUI() {
+  document.getElementById("unlockCount").textContent = unlocked.length;
+}
+function unlockEnding(code) {
+  if (!unlocked.includes(code)) {
+    unlocked.push(code);
+    localStorage.setItem("fgm_unlocked_v5", JSON.stringify(unlocked));
+    updateUnlockUI();
+  }
+}
+
+function resetGame() {
+  const env = ENVIRONMENTS[Math.floor(Math.random() * ENVIRONMENTS.length)];
+  const r = Math.random();
+  let acc = 0, type = FGM_TYPES[0];
+  for (const t of FGM_TYPES) {
+    acc += t.weight;
+    if (r <= acc) { type = t; break; }
+  }
+
+  const deathProb = Math.min(0.32, +(type.deathBase * env.riskMod).toFixed(2));
+  const severeProb = Math.min(0.60, +(type.severeBase * env.riskMod).toFixed(2));
+  const surviveProb = +(1 - deathProb - severeProb).toFixed(2);
+
+  state = {
+    env, type, deathProb, severeProb, surviveProb,
+    preOpReaction: "",
+    helpedSister: 0,
+    wentToSchool: false,
+    didInterview: false,
+    health: "未知",
+    healthClass: "tag-warn",
+    repaired: false,
+    resilience: 0
+  };
+
+  document.getElementById("statusBar").style.display = "none";
+  renderIntro();
+}
+
+function updateStatusBar(stageLabel) {
+  document.getElementById("statusBar").style.display = "grid";
+  document.getElementById("statAge").textContent = stageLabel;
+  const sisterTxt = state.helpedSister >= 2 ? "深厚守護" : (state.helpedSister > 0 ? "心懷牽掛" : "自身難保");
+  const schoolTxt = state.wentToSchool ? "曾上學" : "未就學";
+  document.getElementById("statLife").textContent = `${schoolTxt}・妹妹：${sisterTxt}`;
+  document.getElementById("statType").textContent = state.type.name;
+  const hEl = document.getElementById("statHealth");
+  hEl.textContent = state.health + (state.repaired ? "（已修復）" : "");
+  hEl.className = "stat-val " + state.healthClass;
+}
+
+function renderIntro() {
+  document.getElementById("app").innerHTML = `
+    <span class="chapter-badge">內容提示與序章</span>
+    <h2>有些故事從還沒懂事就開始，而每一次選擇，都決定了你能走多遠。</h2>
+    <div class="story-text">
+      <p>你將以<b>第一人稱視角</b>走過一段跨越童年、求學、逃亡、都市求職與醫療抉擇的人生。每次開局，出生地與割禮類型將由命運隨機分配；術後生死與逃亡成敗則依現實條件檢定。</p>
+      <div class="quote-box">
+        「我那時只有五歲，以為那是一場能讓我變成大人的慶祝，直到我被按在冰冷的石頭上。」—— 改編自《沙漠之花》
+      </div>
+    </div>
+    <button class="primary-btn" onclick="renderPreSurgery()">走進儀式前夕的清晨</button>
+  `;
+}
+
+function renderPreSurgery() {
+  updateStatusBar(`${state.env.age}・術前清晨`);
+  document.getElementById("app").innerHTML = `
+    <span class="chapter-badge">第一幕上篇｜${state.env.age}・術前反應</span>
+    <h2>天剛破曉，你聽見院子裡傳來低語與腳步聲</h2>
+    <div class="story-text">
+      <p>你出生在<b>${state.env.name}</b>。${state.env.desc}</p>
+      <p>今天清晨，空氣裡有一種說不出的緊繃。年幼的妹妹正睜著大眼睛看著你，似乎也感覺到氣氛有些不同；母親則在門口整理著布巾與草藥，神情既嚴肅又帶點躲閃。</p>
+      <p>儀式還沒開始，你的心已經怦怦直跳。在這一刻，你的第一反應是：</p>
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="choosePreOp('hugSister')">
+        <b>緊緊抱住害怕的妹妹，輕聲跟她說「別怕，有姊姊在」</b>
+        <span class="choice-sub">把對妹妹的保護放在心上（妹妹羈絆 +2，心理韌性 +1）</span>
+      </button>
+      <button class="choice-btn" onclick="choosePreOp('askMom')">
+        <b>拉住母親的衣角，問她：「媽媽，今天到底要做什麼？會痛嗎？」</b>
+        <span class="choice-sub">試圖弄清發生了什麼事，卻只聽見一句「別問，聽話就好」（心理韌性 +1）</span>
+      </button>
+      <button class="choice-btn" onclick="choosePreOp('hide')">
+        <b>縮在角落安靜發抖，不敢出聲也不敢看大人的臉</b>
+        <span class="choice-sub">用沉默與退縮面對突如其來的恐懼</span>
+      </button>
+    </div>
+  `;
+}
+
+function choosePreOp(type) {
+  state.preOpReaction = type;
+  if (type === "hugSister") { state.helpedSister += 2; state.resilience += 1; }
+  else if (type === "askMom") { state.resilience += 1; }
+  renderChildhoodSurgery();
+}
+
+function renderChildhoodSurgery() {
+  updateStatusBar(`${state.env.age}・儀式與術後檢定`);
+  const dPct = Math.round(state.deathProb * 100);
+  const sPct = Math.round(state.severeProb * 100);
+  const okPct = 100 - dPct - sPct;
+
+  let preNote = state.preOpReaction === "hugSister"
+    ? "你剛剛抱緊妹妹的溫暖還沒散去，就被大人輕輕拉開，交給了守在屋裡的人。"
+    : state.preOpReaction === "askMom"
+    ? "母親沒有回答你的問題，只是替你戴上頭巾，眼神避開了你的視線。"
+    : "你躲在角落的恐懼沒能擋住儀式開始，幾雙手很快按住了你的身體。";
+
+  document.getElementById("app").innerHTML = `
+    <span class="chapter-badge">第一幕下篇｜${state.env.age}・儀式發生</span>
+    <h2>你經歷了 ${state.type.name}</h2>
+    <div class="story-text">
+      <p>${preNote}</p>
+      <p>${state.type.detail}</p>
+    </div>
+    <div class="prob-box">
+      <div class="prob-title">
+        <span>現實醫療風險檢定（${state.env.name} × ${state.type.id}）</span>
+        <span>依統計機率判定術後命運</span>
+      </div>
+      <div class="prob-bar-wrap">
+        <div class="prob-seg-death" style="width:${dPct}%"></div>
+        <div class="prob-seg-severe" style="width:${sPct}%"></div>
+        <div class="prob-seg-survive" style="width:${okPct}%"></div>
+      </div>
+      <div class="prob-legend">
+        <span><i class="dot" style="background:var(--danger)"></i>急性致死 ${dPct}%</span>
+        <span><i class="dot" style="background:var(--warn)"></i>嚴重慢性創傷 ${sPct}%</span>
+        <span><i class="dot" style="background:var(--success)"></i>度過急性期 ${okPct}%</span>
+      </div>
+    </div>
+    <button class="primary-btn" onclick="resolveSurgery()">承受術後的日與夜（進行生存檢定）</button>
+  `;
+}
+
+function resolveSurgery() {
+  const forced = document.getElementById("forceSurgery").value;
+  let outcome = forced;
+  if (outcome === "random") {
+    const r = Math.random();
+    if (r < state.deathProb) outcome = "death";
+    else if (r < state.deathProb + state.severeProb) outcome = "severe";
+    else outcome = "survive";
+  }
+
+  if (outcome === "death") {
+    state.health = "急性併發症身亡";
+    state.healthClass = "tag-bad";
+    updateStatusBar(`${state.env.age}・生命終止`);
+    unlockEnding("E1");
+    document.getElementById("app").innerHTML = `
+      <span class="chapter-badge" style="color:var(--danger);background:rgba(201,74,74,0.15)">術後檢定：急性併發症</span>
+      <h2>高燒與出血奪走了 ${state.env.age} 的生命</h2>
+      <div class="story-text">
+        <p>儀式後的幾天裡，劇痛與高燒讓你連睜開眼睛都十分困難。缺乏即時醫療與無菌照護的情況下，你的身體沒能撐過這場突如其來的創傷。</p>
+        <div class="quote-box"><b>【${ENDINGS.E1.title}】</b><br>${ENDINGS.E1.desc}</div>
+      </div>
+      <button class="primary-btn" onclick="resetGame()">重新開始另一段人生</button>
+    `;
+    return;
+  }
+
+  if (outcome === "severe") {
+    state.health = "重度慢性創傷";
+    state.healthClass = "tag-bad";
+    state.resilience += 1;
+  } else {
+    state.health = "急性期倖存（留有疤痕）";
+    state.healthClass = "tag-warn";
+    state.resilience += 2;
+  }
+
+  renderSchoolAndSister(outcome);
+}
+
+function renderSchoolAndSister(outcome) {
+  updateStatusBar("11 歲・上學與妹妹");
+  const isSevere = outcome === "severe";
+  document.getElementById("app").innerHTML = `
+    <span class="chapter-badge">第二幕｜11 歲・課本、家務與妹妹</span>
+    <h2>你活了下來，眼前出現了「上學」與「照顧妹妹」的岔路</h2>
+    <div class="story-text">
+      <p>${isSevere
+        ? "童年的傷口留下慢性疼痛與排尿不適，每天走路與坐下都需要格外小心，但你依然努力撐著身體長大。"
+        : "你熬過了童年的急性疼痛，漸漸習慣了身體上的這道印記。"}</p>
+      <p>十一歲這年，遠處村鎮開辦了一所小學，老師曾來家裡勸說讓孩子去讀書；與此同時，妹妹也到了快要面臨家族儀式的年紀，家裡卻要你留在家裡挑水、煮飯、看顧年幼的孩子。你選擇：</p>
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="chooseSchoolSister('schoolAndSister')">
+        <b>爭取去上學，並在放學後教妹妹認字、幫她留意家裡的風聲</b>
+        <span class="choice-sub">獲得知識與外界視野（上學：是、妹妹羈絆 +2、韌性 +2）</span>
+      </button>
+      <button class="choice-btn" onclick="chooseSchoolSister('stayHelpSister')">
+        <b>放棄上學機會，留在家裡扛起粗活，替妹妹擋住家務與責罵</b>
+        <span class="choice-sub">犧牲讀書機會換取守護妹妹（上學：否、妹妹羈絆 +3）</span>
+      </button>
+      <button class="choice-btn" onclick="chooseSchoolSister('onlyStudy')">
+        <b>專心爭取讀書與自己的出路，暫時無暇顧及妹妹的處境</b>
+        <span class="choice-sub">把重心放在自己身上（上學：是、妹妹羈絆 -1）</span>
+      </button>
+    </div>
+  `;
+}
+
+function chooseSchoolSister(choice) {
+  if (choice === "schoolAndSister") { state.wentToSchool = true; state.helpedSister += 2; state.resilience += 2; }
+  else if (choice === "stayHelpSister") { state.wentToSchool = false; state.helpedSister += 3; state.resilience += 1; }
+  else { state.wentToSchool = true; state.helpedSister -= 1; }
+  renderTeenEscape();
+}
+
+function renderTeenEscape() {
+  updateStatusBar("13 歲・婚事與逃亡抉擇");
+  const healthPenalty = state.health.includes("重度") ? 0.14 : 0;
+  const schoolBonus = state.wentToSchool ? 0.08 : 0;
+  const escapeChance = Math.min(82, Math.max(22, Math.round((state.env.escapeBase - healthPenalty + schoolBonus) * 100)));
+
+  document.getElementById("app").innerHTML = `
+    <span class="chapter-badge">第三幕｜13 歲・被決定的婚姻與逃亡</span>
+    <h2>十三歲那年，父親替你定下了婚事</h2>
+    <div class="story-text">
+      <p>你剛滿十三歲，家裡便開始張羅把你嫁給一名年長對象換取聘禮。${state.wentToSchool
+        ? "你在學校裡讀過書、聽過外面的世界，知道女孩的人生不該只有這一條路。"
+        : "你長年操勞家務，深知一旦被嫁出去，往後連呼吸都要看人臉色。"}</p>
+      <p>夜深人靜時，你望著遠方通往大城市的道路與荒野，心跳得很快：</p>
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="attemptEscape(${escapeChance})">
+        <b>趁夜色獨自逃向遠方（致敬《沙漠之花》荒野逃亡）</b>
+        <span class="choice-sub">逃亡成功率約 ${escapeChance}%（受健康、就學經驗與環境影響；失敗將被追回）</span>
+      </button>
+      <button class="choice-btn" onclick="teenSeekHelp()">
+        <b>聯繫老師或婦女互助組織，尋求醫療修復並設法保護妹妹</b>
+        <span class="choice-sub">透過外部支持爭取轉機，有機會帶妹妹一起改變命運</span>
+      </button>
+      <button class="choice-btn" onclick="renderMarriageStage()">
+        <b>壓下不甘，順從家人的婚事安排</b>
+        <span class="choice-sub">帶著未修復的身體步入婚姻與生育考驗</span>
+      </button>
+    </div>
+  `;
+}
+
+// 【細化後的逃亡路線：1. 成功與否 -> 2. 大城市面試 -> 3. 是否接受手術】
+function attemptEscape(chancePct) {
+  const forced = document.getElementById("forceEscape").value;
+  let success = false;
+  if (forced === "success") success = true;
+  else if (forced === "fail") success = false;
+  else success = (Math.random() * 100) < chancePct;
+
+  if (!success) {
+    state.resilience = Math.max(0, state.resilience - 1);
+    updateStatusBar("13 歲・逃亡失敗被追回");
+    document.getElementById("app").innerHTML = `
+      <span class="chapter-badge" style="color:var(--danger);background:rgba(201,74,74,0.15)">逃亡檢定：體力不支被追回</span>
+      <h2>荒野漫長而嚴酷，天亮前你沒能走出那片土地</h2>
+      <div class="story-text">
+        <p>你在夜色中奔跑了很久，缺水、寒冷與身體舊傷讓腳步漸漸沉重。清晨時分，你在公路邊耗盡體力，被家族派來的人尋獲並帶了回家。</p>
+        <p>從那之後，你的行動受到嚴格看管，身體依然沒有得到任何醫療修復，很快便被迫走入婚姻。</p>
+      </div>
+      <button class="primary-btn" onclick="renderMarriageStage()">進入 22 歲・婚後與生育考驗</button>
+    `;
+    return;
+  }
+
+  state.resilience += 2;
+  renderCityInterview();
+}
+
+// 逃亡成功分支 A：大城市工作與面試抉擇
+function renderCityInterview() {
+  updateStatusBar("17 歲・大城市求生與面試");
+  document.getElementById("app").innerHTML = `
+    <span class="chapter-badge" style="color:var(--success);background:rgba(90,158,120,0.15)">逃亡檢定：九死一生抵達大城市</span>
+    <h2>你在大城市的速食店與後廚打零工，意外迎來一場面試機會</h2>
+    <div class="story-text">
+      <p>那是一段幾乎耗盡生命的逃亡。你輾轉搭上貨車、穿過邊境與荒原，終於抵達繁華的大城市，在婦女庇護所的協助下找到一份餐廳清潔與洗碗的工作，勉強養活自己。</p>
+      <p>十七歲這年，一位常來店裡的攝影師／社企招募人員注意到你獨特的氣質與眼神，遞給你一張名片，邀請你下週去參加<b>新人試鏡與培訓面試</b>。</p>
+      <p>拿著那張名片，你低頭看著自己粗糙的雙手，想起五歲那年的疤痕、生疏的語言與沒有學歷的背景。面對這場面試，你決定：</p>
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="chooseInterview(true)">
+        <b>洗淨雙手、借來一件整齊的外套，鼓起勇氣走進面試間</b>
+        <span class="choice-sub">即使害怕被看穿出身與傷疤，仍決定為自己爭取被世界看見的機會</span>
+      </button>
+      <button class="choice-btn" onclick="chooseInterview(false)">
+        <b>把名片收進口袋，選擇不去面試，繼續留在熟悉的後廚安穩打工</b>
+        <span class="choice-sub">避開鎂光燈與陌生人的審視，只想低調存錢過平靜生活</span>
+      </button>
+    </div>
+  `;
+}
+
+// 逃亡成功分支 B：面試結果後，決定是否接受醫療修復手術
+function chooseInterview(wentInterview) {
+  state.didInterview = wentInterview;
+  if (wentInterview) state.resilience += 2;
+  updateStatusBar("19 歲・手術抉擇");
+
+  const interviewText = wentInterview
+    ? "面試那天，你的聲音起初有些發抖，但你誠實而堅定的眼神打動了評審，順利獲得了合約與培訓機會。隨著工作逐漸走上軌道，你開始接觸到更廣闊的醫療與媒體資源。"
+    : "你沒有去參加那場面試，而是繼續在餐館與洗衣店踏實工作，一點一滴存下微薄的薪水，在城市的角落過著低調卻自由的日子。";
+
+  document.getElementById("app").innerHTML = `
+    <span class="chapter-badge">第四幕｜19 歲・面對手術台的最後一道門檻</span>
+    <h2>醫師看著你的病歷輕聲問：「妳願意接受修復手術嗎？」</h2>
+    <div class="story-text">
+      <p>${interviewText}</p>
+      <p>然而，童年的${state.type.name}依然每天折磨著你——反覆的感染、生理期的劇痛，以及每次想到「手術刀」時本能的恐懼。十九歲這年，社工陪你來到專科醫院，醫師表示可以透過安全的<b>去鎖陰與創傷修復手術</b>解除長年的身體束縛。</p>
+      <p>看著手術同意書，五歲那年被按在房間裡的記憶再次湧上心頭。這一次，你的選擇是：</p>
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="resolveCitySurgery(true)">
+        <b>深呼吸簽下同意書，鼓起勇氣接受醫療修復手術</b>
+        <span class="choice-sub">這一次不再是被迫，而是為了自己的健康與自由而選擇</span>
+      </button>
+      <button class="choice-btn" onclick="resolveCitySurgery(false)">
+        <b>恐懼依然太深，決定暫時不接受手術，帶著原來的身體繼續生活</b>
+        <span class="choice-sub">雖然逃離了故鄉，卻仍無法克服對手術台的陰影</span>
+      </button>
+    </div>
+  `;
+}
+
+function resolveCitySurgery(didRepair) {
+  if (didRepair) {
+    state.repaired = true;
+    state.health = "已接受醫療修復，身心康復";
+    state.healthClass = "tag-ok";
+
+    if (state.didInterview) {
+      // 去面試 + 接受手術 -> 《沙漠之花》終章
+      updateStatusBar("25 歲・沙漠之花");
+      unlockEnding("E7");
+      document.getElementById("app").innerHTML = `
+        <span class="chapter-badge" style="color:var(--success);background:rgba(90,158,120,0.15)">生命終章</span>
+        <h2>從荒漠逃出的女孩，終於站在陽光下說出自己的名字</h2>
+        <div class="story-text">
+          <p>手術後的第一次，你體會到身體不再被緊緊束縛的自由；而那場勇敢走進去的面試，為你打開了通往世界舞台的大門。</p>
+          <p>當你從一名在後廚洗碗的逃亡少女，成長為能站在國際論壇與鏡頭前發聲的女性時，你選擇公開講述五歲那年的記憶。全場安靜地聆聽你的聲音——這朵在沙漠裡掙扎求生的花，終於為無數後來的女孩擋住了風沙。</p>
+          <div class="quote-box"><b>【${ENDINGS.E7.title}】</b><br>${ENDINGS.E7.desc}</div>
+        </div>
+        <button class="primary-btn" onclick="resetGame()">重新開始，探索其他命運</button>
+      `;
+    } else {
+      // 不去面試 + 接受手術 -> 穩定存錢守護妹妹或平靜新生
+      if (state.helpedSister >= 1) {
+        finishWithEnding("E8", "24 歲・牽起妹妹的手");
+      } else {
+        finishWithEnding("E2", "24 歲・微光中的修復");
+      }
+    }
+  } else {
+    // 拒絕手術
+    state.repaired = false;
+    if (state.didInterview) {
+      // 有去面試但拒絕手術：在職場發光，卻仍帶著未癒合的身體疼痛（歸入 E5 變體敘事）
+      updateStatusBar("25 歲・光鮮背後的隱痛");
+      unlockEnding("E5");
+      document.getElementById("app").innerHTML = `
+        <span class="chapter-badge">生命終章</span>
+        <h2>你在城市裡擁有了事業與自由，卻仍未走出五歲那間手術房</h2>
+        <div class="story-text">
+          <p>那場面試改變了你的經濟處境，你不再需要靠洗碗維生，甚至在城市裡擁有了屬於自己的小公寓。然而每當夜晚來臨，未修復的身體疼痛與對醫院的恐懼依然緊緊跟著你。</p>
+          <p>你守住了人生的自由，但那道童年的傷口，仍在等待你真正放下恐懼的那一天。</p>
+          <div class="quote-box"><b>【${ENDINGS.E5.title}】</b><br>${ENDINGS.E5.desc}</div>
+        </div>
+        <button class="primary-btn" onclick="resetGame()">重新開始，探索其他命運</button>
+      `;
+    } else {
+      finishWithEnding("E5", "25 歲・異鄉獨行");
+    }
+  }
+}
+
+function teenSeekHelp() {
+  state.repaired = true;
+  state.health = "已接受醫療修復";
+  state.healthClass = "tag-ok";
+  state.resilience += 2;
+  updateStatusBar("17 歲・獲得支持與修復");
+
+  document.getElementById("app").innerHTML = `
+    <span class="chapter-badge">第四幕｜17 歲・外部支持與轉折</span>
+    <h2>醫療與社工的介入，為你與妹妹打開了一扇窗</h2>
+    <div class="story-text">
+      <p>在老師與婦女組織的協助下，你接受了安全的去鎖陰與疤痕修復手術，疼痛大幅減輕。${state.wentToSchool ? "你在學校累積的知識也讓你更能與外界溝通、爭取權益。" : "雖然起步較晚，但你終於學會向專業人士求助。"}</p>
+      <p>如今你已成年，面對家鄉與妹妹的未來，你想選擇哪條路？</p>
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="finishWithEnding('E8', '22 歲・守護妹妹')">
+        <b>陪伴並保護妹妹，確保她能安心上學、避開相同的儀式</b>
+        <span class="choice-sub">成為妹妹最堅實的依靠</span>
+      </button>
+      <button class="choice-btn" onclick="finishWithEnding('E3', '22 歲・社區倡議')">
+        <b>加入社區宣導與衛教團隊，向更多家庭說明真實風險</b>
+        <span class="choice-sub">讓改變在社群中擴散</span>
+      </button>
+      <button class="choice-btn" onclick="finishWithEnding('E2', '22 歲・微光修復')">
+        <b>專注於自己的健康與生活，在平靜中完成身心修復</b>
+        <span class="choice-sub">先好好照顧自己，重新擁有平靜日常</span>
+      </button>
+    </div>
+  `;
+}
+
+function renderMarriageStage() {
+  updateStatusBar("22 歲・婚後與生育考驗");
+  const isType3 = state.type.id === "Type III";
+  document.getElementById("app").innerHTML = `
+    <span class="chapter-badge">第四幕｜22 歲・未修復的身體與婚後生育</span>
+    <h2>婚姻與懷孕來臨，未修復的疤痕帶來嚴峻考驗</h2>
+    <div class="story-text">
+      <p>因為沒有接受過醫療修復，你的身體仍帶著${state.type.name}後的狀態。${isType3
+        ? "鎖陰縫合在婚後與分娩時帶來極高的撕裂、疼痛與難產風險。"
+        : "疤痕組織讓每一次親密與生產都伴隨劇烈疼痛與感染疑慮。"}</p>
+      <p>懷孕九個月陣痛開始，婆家堅持留在家中由傳統接生婆處理，而醫院就在不遠處。你決定：</p>
+    </div>
+    <div class="choices">
+      <button class="choice-btn" onclick="marriageChoice('hospital')">
+        <b>堅持前往醫院接受專業去鎖陰與安全分娩，並決心保護妹妹</b>
+        <span class="choice-sub">在生死關頭爭取醫療介入</span>
+      </button>
+      <button class="choice-btn" onclick="marriageChoice('endure')">
+        <b>聽從婆家安排在家硬撐分娩，承受極高產道撕裂與出血風險</b>
+        <span class="choice-sub">在傳統壓力下獨自承受身體劇痛</span>
+      </button>
+      <button class="choice-btn" onclick="marriageChoice('silent')">
+        <b>撐過難關後選擇隱忍沉默，在家庭規範中守護下一代不再受苦</b>
+        <span class="choice-sub">把痛苦藏在心底，默默守住對妹妹與孩子的底線</span>
+      </button>
+    </div>
+  `;
+}
+
+function marriageChoice(mode) {
+  if (mode === "hospital") {
+    state.repaired = true;
+    state.health = "分娩時接受專業修復";
+    state.healthClass = "tag-ok";
+    if (state.helpedSister >= 2) finishWithEnding("E8", "23 歲・守護妹妹");
+    else finishWithEnding("E2", "23 歲・微光修復");
+  } else if (mode === "endure") {
+    state.health = "產後嚴重撕裂與慢性創傷";
+    state.healthClass = "tag-bad";
+    finishWithEnding("E6", "22 歲・暗夜渡口");
+  } else {
+    state.health = "帶傷倖存・沉默守護";
+    state.healthClass = "tag-warn";
+    finishWithEnding("E4", "25 歲・沉默的橋樑");
+  }
+}
+
+function finishWithEnding(code, stageLabel) {
+  updateStatusBar(stageLabel);
+  unlockEnding(code);
+  const end = ENDINGS[code];
+  document.getElementById("app").innerHTML = `
+    <span class="chapter-badge">生命終章</span>
+    <h2>${end.title}</h2>
+    <div class="story-text">
+      <p>${end.desc}</p>
+      <div class="quote-box">
+        <b>本輪生命紀錄：</b><br>
+        出生環境：${state.env.name}（${state.env.age}經歷儀式）<br>
+        割禮類型：${state.type.name}<br>
+        就學與妹妹：${state.wentToSchool ? "曾上學" : "未就學"} / 妹妹羈絆值 ${state.helpedSister}<br>
+        最終身心狀態：${state.health}
+      </div>
+    </div>
+    <button class="primary-btn" onclick="resetGame()">重新開始，體驗不同選擇與結局</button>
+  `;
+}
+
+function openModal(id) {
+  if (id === "galleryModal") {
+    const list = document.getElementById("galleryList");
+    list.innerHTML = Object.entries(ENDINGS).map(([k, v]) => {
+      const ok = unlocked.includes(k);
+      return `
+        <div class="ending-item ${ok ? "" : "locked"}">
+          <b>${ok ? v.title : "？？？ 尚未解鎖的結局"}</b>
+          <p style="font-size:0.84rem;color:var(--muted);margin-top:4px;">
+            ${ok ? v.desc : "嘗試不同的術前反應、上學與幫助妹妹的選擇、逃亡面試或醫療修復來解鎖。"}
+          </p>
+        </div>
+      `;
+    }).join("");
+  }
+  document.getElementById(id).classList.add("open");
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+updateUnlockUI();
+resetGame();
+</script>
+</body>
+</html>
